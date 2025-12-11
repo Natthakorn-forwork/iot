@@ -12,48 +12,40 @@ DHT dht(4, DHT11); //กำหนดขานำเข้าข้อมูล �
 WiFiClient wifi;
 PubSubClient mqtt(wifi);
 
-
-void connectWIFI(){
-  WiFi.begin(WIFI_SSID,WIFI_PASS);
-  while(WiFi.status() != WL_CONNECTED) delay(200);
-  Serial.println(WiFi.status() == WL_CONNECTED ? "WIFI OK":"WIFI NOT OK");
-  Serial.println("------------------------------------------------");
+//wifi connect function
+void connectWIFI(){ 
+  WiFi.begin(WIFI_SSID,WIFI_PASS); 
+  while(WiFi.status() != WL_CONNECTED) delay(200); 
+  Serial.println(WiFi.status() == WL_CONNECTED ? "WIFI OK":"WIFI NOT OK"); //debug
 }
-
+//mqtt connect function
 void connectMQTT(){
   while(!mqtt.connected()){
     Serial.print("MQTT connecting...");
     if(mqtt.connect("esp32-client")){
       Serial.print("SUCCESS");
-      Serial.println("------------------------------------------------");
     }else{
-      Serial.print("FAIL retry 2sec");
-      Serial.println("------------------------------------------------");
+      Serial.print("fail retry in 2sec");
       delay(2000);
     }
   }
 }
-
 void setup(){
   Serial.begin(115200);
   dht.begin();
-  connectWIFI();
+  connectWIFI(); 
   mqtt.setServer(MQTT_HOST, 1883);
 }
-
 void loop() {
   if(!mqtt.connected()) connectMQTT();
   mqtt.loop();
   float t = dht.readTemperature();
   float h = dht.readHumidity();
-
   if(isnan(t) || isnan(h)){
     Serial.print("read Error");
     delay(1000);
     return;
   }
-
-  
   String json = "{\"temp\":" +String(t)+",\"humid\":"+ String(h)+"}";
   mqtt.publish(MQTT_TOPIC, json.c_str());
   Serial.println(json);
